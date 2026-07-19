@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Study Bot - Nền tảng học từ vựng thông minh qua Telegram. Đăng ký, đăng nhập và theo dõi tiến trình học của bạn." />
+  <!--
+    ADMIN_PASSWORD: Điền mật khẩu admin vào thuộc tính data-admin-password dưới đây.
+    Mật khẩu này phải khớp với biến môi trường ADMIN_PASSWORD trên server.
+    File này được phục vụ tựnh nên không được render phía server — điều này là thiết kế để tiết kiệm RAM.
+  -->
+  <meta name="x-admin-pw" content="CHANGE_THIS_TO_YOUR_ADMIN_PASSWORD" />
+  <title>Study Bot – Học Từ Vựng Thông Minh</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =====================================================
+       CSS Custom Properties – Design Token System
+    ===================================================== */
+    :root {
+      --clr-bg:         #0d1117;
+      --clr-surface:    #161b22;
+      --clr-surface-2:  #21262d;
+      --clr-border:     #30363d;
+      --clr-text:       #e6edf3;
+      --clr-text-muted: #8b949e;
+      --clr-accent:     #58a6ff;
+      --clr-accent-2:   #3fb950;
+      --clr-danger:     #f85149;
+      --clr-warn:       #d29922;
+
+      --gradient-hero: linear-gradient(135deg, #1f6feb 0%, #388bfd 50%, #58a6ff 100%);
+      --gradient-card: linear-gradient(145deg, #161b22, #21262d);
+      --shadow-card:   0 4px 24px rgba(0,0,0,0.4);
+      --shadow-glow:   0 0 40px rgba(88,166,255,0.15);
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* =====================================================
+       Base Reset
+    ===================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--clr-bg);
+      color: var(--clr-text);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    a { color: var(--clr-accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* =====================================================
+       Layout Utilities
+    ===================================================== */
+    .container { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+    .hidden { display: none !important; }
+    .text-center { text-align: center; }
+    .mt-1 { margin-top: 8px; }
+    .mt-2 { margin-top: 16px; }
+    .mt-3 { margin-top: 24px; }
+
+    /* =====================================================
+       Navigation
+    ===================================================== */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(13, 17, 23, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--clr-border);
+      padding: 14px 0;
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    .nav-brand {
+      font-size: 1.25rem;
+      font-weight: 800;
+      background: var(--gradient-hero);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.5px;
+    }
+    .nav-actions { display: flex; gap: 10px; }
+
+    /* =====================================================
+       Buttons
+    ===================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 20px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--clr-accent);
+      color: #0d1117;
+    }
+    .btn-primary:hover { background: #79c0ff; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(88,166,255,0.35); }
+    .btn-outline {
+      background: transparent;
+      color: var(--clr-text);
+      border: 1px solid var(--clr-border);
+    }
+    .btn-outline:hover { background: var(--clr-surface-2); border-color: var(--clr-accent); }
+    .btn-success { background: var(--clr-accent-2); color: #0d1117; }
+    .btn-success:hover { background: #56d364; transform: translateY(-1px); }
+    .btn-danger { background: var(--clr-danger); color: #fff; }
+    .btn-danger:hover { background: #ff7b72; }
+    .btn-lg { padding: 13px 28px; font-size: 1rem; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+    /* =====================================================
+       Hero Section
+    ===================================================== */
+    .hero {
+      padding: 80px 20px 60px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(31,111,235,0.18) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(88,166,255,0.12);
+      border: 1px solid rgba(88,166,255,0.3);
+      color: var(--clr-accent);
+      border-radius: 100px;
+      padding: 5px 16px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      letter-spacing: 0.5px;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -1px;
+      margin-bottom: 18px;
+    }
+    .hero h1 span {
+      background: var(--gradient-hero);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero p {
+      font-size: 1.1rem;
+      color: var(--clr-text-muted);
+      max-width: 540px;
+      margin: 0 auto 36px;
+    }
+    .hero-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    /* =====================================================
+       Feature Cards
+    ===================================================== */
+    .features { padding: 60px 0; }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 18px;
+      margin-top: 40px;
+    }
+    .feature-card {
+      background: var(--gradient-card);
+      border: 1px solid var(--clr-border);
+      border-radius: var(--radius-md);
+      padding: 28px 24px;
+      transition: var(--transition);
+    }
+    .feature-card:hover {
+      border-color: var(--clr-accent);
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-glow);
+    }
+    .feature-icon { font-size: 2rem; margin-bottom: 14px; }
+    .feature-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+    .feature-card p { font-size: 0.875rem; color: var(--clr-text-muted); line-height: 1.65; }
+    .section-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--clr-accent);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    .section-title {
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 800;
+      margin-top: 8px;
+      letter-spacing: -0.5px;
+    }
+
+    /* =====================================================
+       Auth Modal
+    ===================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(6px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal {
+      background: var(--clr-surface);
+      border: 1px solid var(--clr-border);
+      border-radius: var(--radius-lg);
+      padding: 36px 32px;
+      width: 100%;
+      max-width: 440px;
+      animation: slideUp 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: var(--shadow-card);
+    }
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .modal-header { margin-bottom: 28px; }
+    .modal-title { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.5px; }
+    .modal-subtitle { color: var(--clr-text-muted); font-size: 0.875rem; margin-top: 6px; }
+    .modal-close {
+      position: absolute;
+      top: 0; right: 0;
+      padding: 16px 20px;
+      cursor: pointer;
+      font-size: 1.2rem;
+      color: var(--clr-text-muted);
+      background: none;
+      border: none;
+      transition: color 0.2s;
+    }
+    .modal-close:hover { color: var(--clr-text); }
+    .modal { position: relative; }
+    .tab-switcher {
+      display: flex;
+      background: var(--clr-surface-2);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      margin-bottom: 24px;
+      gap: 4px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 9px;
+      border-radius: calc(var(--radius-sm) - 2px);
+      background: transparent;
+      border: none;
+      color: var(--clr-text-muted);
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .tab-btn.active { background: var(--clr-accent); color: #0d1117; }
+
+    /* =====================================================
+       Form Styles
+    ===================================================== */
+    .form-group { margin-bottom: 18px; }
+    .form-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--clr-text-muted);
+      margin-bottom: 7px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .form-input {
+      width: 100%;
+      padding: 11px 14px;
+      background: var(--clr-surface-2);
+      border: 1px solid var(--clr-border);
+      border-radius: var(--radius-sm);
+      color: var(--clr-text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      transition: var(--transition);
+      outline: none;
+    }
+    .form-input:focus {
+      border-color: var(--clr-accent);
+      box-shadow: 0 0 0 3px rgba(88,166,255,0.15);
+    }
+    .form-input::placeholder { color: var(--clr-text-muted); }
+    .form-submit { width: 100%; margin-top: 8px; }
+
+    /* =====================================================
+       Alert / Toast Messages
+    ===================================================== */
+    .alert {
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-top: 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      animation: slideDown 0.2s ease;
+    }
+    @keyframes slideDown { from { transform: translateY(-8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .alert-success { background: rgba(63,185,80,0.12); border: 1px solid rgba(63,185,80,0.3); color: #56d364; }
+    .alert-error   { background: rgba(248,81,73,0.12);  border: 1px solid rgba(248,81,73,0.3);  color: #ff7b72; }
+    .alert-info    { background: rgba(88,166,255,0.12); border: 1px solid rgba(88,166,255,0.3); color: #79c0ff; }
+
+    /* =====================================================
+       Dashboard Section
+    ===================================================== */
+    #dashboard-section { padding: 40px 0 80px; }
+    .dashboard-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .dashboard-header h2 { font-size: 1.5rem; font-weight: 800; }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--gradient-card);
+      border: 1px solid var(--clr-border);
+      border-radius: var(--radius-md);
+      padding: 22px 20px;
+      text-align: center;
+      transition: var(--transition);
+    }
+    .stat-card:hover { border-color: var(--clr-accent); transform: translateY(-2px); }
+    .stat-card .stat-value {
+      font-size: 2.4rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .stat-card .stat-label { font-size: 0.8rem; color: var(--clr-text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-card.green .stat-value { color: var(--clr-accent-2); }
+    .stat-card.blue  .stat-value { color: var(--clr-accent); }
+    .stat-card.red   .stat-value { color: var(--clr-danger); }
+    .stat-card.gold  .stat-value { color: var(--clr-warn); }
+    .progress-bar-wrapper {
+      background: var(--gradient-card);
+      border: 1px solid var(--clr-border);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .progress-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .progress-bar-track {
+      height: 10px;
+      background: var(--clr-surface-2);
+      border-radius: 100px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #1f6feb, #58a6ff);
+      border-radius: 100px;
+      transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+      width: 0%;
+    }
+
+    /* =====================================================
+       Telegram Link Card
+    ===================================================== */
+    .tg-link-card {
+      background: linear-gradient(135deg, rgba(31,111,235,0.15), rgba(88,166,255,0.08));
+      border: 1px solid rgba(88,166,255,0.25);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .tg-icon { font-size: 2.5rem; flex-shrink: 0; }
+    .tg-link-content { flex: 1; min-width: 200px; }
+    .tg-link-content h3 { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+    .tg-link-content p { font-size: 0.85rem; color: var(--clr-text-muted); }
+    .tg-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 100px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .tg-status-badge.linked   { background: rgba(63,185,80,0.15); border: 1px solid rgba(63,185,80,0.3); color: var(--clr-accent-2); }
+    .tg-status-badge.unlinked { background: rgba(248,81,73,0.12);  border: 1px solid rgba(248,81,73,0.3);  color: var(--clr-danger); }
+
+    /* =====================================================
+       Footer
+    ===================================================== */
+    footer {
+      border-top: 1px solid var(--clr-border);
+      padding: 28px 0;
+      text-align: center;
+      color: var(--clr-text-muted);
+      font-size: 0.85rem;
+    }
+
+    /* =====================================================
+       Responsive
+    ===================================================== */
+    @media (max-width: 600px) {
+      .hero { padding: 60px 20px 40px; }
+      .modal { padding: 28px 22px; }
+      .dashboard-header { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =====================================================
+       Navigation
+  ===================================================== -->
+  <nav>
+    <div class="nav-inner">
+      <div class="nav-brand">📚 Study Bot</div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button class="btn btn-outline" id="btn-config-pw" style="padding: 6px 12px; font-size: 0.75rem;" title="Cấu hình mã bảo mật">🔑 Mã API</button>
+        <div class="nav-actions" id="nav-auth-area">
+          <button class="btn btn-outline" id="btn-open-login">Đăng nhập</button>
+          <button class="btn btn-primary" id="btn-open-register">Đăng ký</button>
+        </div>
+        <div class="nav-actions hidden" id="nav-user-area">
+          <span id="nav-user-email" style="color:var(--clr-text-muted);font-size:0.875rem;"></span>
+          <button class="btn btn-outline" id="btn-logout">Đăng xuất</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- =====================================================
+       Hero Section (shown when NOT logged in)
+  ===================================================== -->
+  <section class="hero" id="hero-section">
+    <div class="container">
+      <div class="hero-badge">🚀 Powered by AI &amp; Telegram</div>
+      <h1>Học từ vựng thông minh<br /><span>ngay trong Telegram</span></h1>
+      <p>Đóng góp từ vựng qua file Word, luyện tập mỗi ngày với Flashcard, và theo dõi tiến trình của bạn theo thời gian thực.</p>
+      <div class="hero-cta">
+        <button class="btn btn-primary btn-lg" id="btn-hero-register">✨ Bắt đầu miễn phí</button>
+        <a class="btn btn-outline btn-lg" href="https://t.me/" target="_blank" rel="noopener">🤖 Mở Telegram Bot</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Feature Cards (shown when NOT logged in) -->
+  <section class="features" id="features-section">
+    <div class="container">
+      <div class="text-center">
+        <div class="section-label">Tính năng nổi bật</div>
+        <h2 class="section-title">Mọi thứ bạn cần để học hiệu quả</h2>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">📄</div>
+          <h3>Nhập từ vựng từ Word</h3>
+          <p>Gửi file .docx lên Telegram Bot. Hệ thống tự động phân tích và nhập toàn bộ danh sách từ vựng của bạn.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🃏</div>
+          <h3>Flashcard thông minh</h3>
+          <p>Luyện tập với thẻ từ vựng ngẫu nhiên. Đánh dấu "Đã thuộc" hoặc "Chưa thuộc" để bot ưu tiên ôn tập.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📊</div>
+          <h3>Theo dõi tiến trình</h3>
+          <p>Dashboard thống kê trực quan ngay trên web. Biết chính xác bạn đã học được bao nhiêu phần trăm.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🔗</div>
+          <h3>Liên kết Telegram 1 click</h3>
+          <p>Kết nối tài khoản web với Telegram chỉ trong vài giây. Đồng bộ dữ liệu tức thì trên mọi nền tảng.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================
+       Dashboard Section (shown when logged in)
+  ===================================================== -->
+  <section id="dashboard-section" class="hidden">
+    <div class="container">
+      <div class="dashboard-header">
+        <div>
+          <div class="section-label">Bảng điều khiển</div>
+          <h2>Xin chào! 👋 Đây là tiến trình của bạn</h2>
+        </div>
+        <button class="btn btn-outline" id="btn-refresh-stats">🔄 Làm mới</button>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="stat-grid" id="stat-grid">
+        <div class="stat-card green">
+          <div class="stat-value" id="stat-thuoc">—</div>
+          <div class="stat-label">✅ Đã thuộc</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-value" id="stat-chua">—</div>
+          <div class="stat-label">❌ Chưa thuộc</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-value" id="stat-total">—</div>
+          <div class="stat-label">📚 Tổng từ có sẵn</div>
+        </div>
+        <div class="stat-card gold">
+          <div class="stat-value" id="stat-pct">—</div>
+          <div class="stat-label">🏆 Tỷ lệ thành thạo</div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="progress-bar-wrapper">
+        <div class="progress-bar-label">
+          <span>Tiến trình học tổng thể</span>
+          <span id="pbar-label">0%</span>
+        </div>
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="progress-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Telegram Link Card -->
+      <div class="tg-link-card" id="tg-link-card">
+        <div class="tg-icon">✈️</div>
+        <div class="tg-link-content">
+          <h3>Kết nối Telegram</h3>
+          <p id="tg-status-text">Đang kiểm tra trạng thái liên kết...</p>
+        </div>
+        <div id="tg-action-area"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================
+       Auth Modal
+  ===================================================== -->
+  <div class="modal-overlay hidden" id="auth-modal">
+    <div class="modal">
+      <button class="modal-close" id="modal-close-btn" aria-label="Đóng">✕</button>
+      <div class="modal-header">
+        <div class="modal-title" id="modal-title">Chào mừng trở lại</div>
+        <div class="modal-subtitle" id="modal-subtitle">Đăng nhập để xem tiến trình học của bạn</div>
+      </div>
+
+      <!-- Tab switcher -->
+      <div class="tab-switcher">
+        <button class="tab-btn" id="tab-login" onclick="switchTab('login')">Đăng nhập</button>
+        <button class="tab-btn" id="tab-register" onclick="switchTab('register')">Đăng ký</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label class="form-label" for="login-email">Email</label>
+          <input id="login-email" type="email" class="form-input" placeholder="email@example.com" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="login-password">Mật khẩu</label>
+          <input id="login-password" type="password" class="form-input" placeholder="••••••••" required autocomplete="current-password" />
+        </div>
+        <div id="login-alert"></div>
+        <button type="submit" class="btn btn-primary btn-lg form-submit" id="login-btn">Đăng nhập</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="hidden" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label class="form-label" for="reg-email">Email</label>
+          <input id="reg-email" type="email" class="form-input" placeholder="email@example.com" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-password">Mật khẩu <small style="color:var(--clr-text-muted)">(tối thiểu 8 ký tự)</small></label>
+          <input id="reg-password" type="password" class="form-input" placeholder="••••••••" required minlength="8" autocomplete="new-password" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-password2">Xác nhận mật khẩu</label>
+          <input id="reg-password2" type="password" class="form-input" placeholder="••••••••" required autocomplete="new-password" />
+        </div>
+        <div id="reg-alert"></div>
+        <button type="submit" class="btn btn-success btn-lg form-submit" id="reg-btn">Tạo tài khoản</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       Admin Password Modal (Mã truy cập API)
+  ===================================================== -->
+  <div class="modal-overlay hidden" id="admin-pw-modal">
+    <div class="modal">
+      <button class="modal-close" id="admin-pw-close-btn" aria-label="Đóng">✕</button>
+      <div class="modal-header">
+        <div class="modal-title">Cấu hình Mã bảo mật API</div>
+        <div class="modal-subtitle">Ứng dụng yêu cầu mã bảo mật (Admin Password) khớp với server để hiển thị thông tin học tập của bạn.</div>
+      </div>
+      <form id="admin-pw-form" onsubmit="handleSaveAdminPassword(event)">
+        <div class="form-group">
+          <label class="form-label" for="admin-pw-input">Mã bảo mật (Admin Password)</label>
+          <input id="admin-pw-input" type="password" class="form-input" placeholder="Nhập mã khớp với cấu hình server..." required />
+        </div>
+        <div id="admin-pw-alert"></div>
+        <button type="submit" class="btn btn-primary btn-lg form-submit">Cập nhật mã bảo mật</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       Footer
+  ===================================================== -->
+  <footer>
+    <div class="container">
+      <p>© 2024 Study Bot. Được xây dựng với ❤️ bằng FastAPI &amp; aiogram.</p>
+    </div>
+  </footer>
+
+  <!-- =====================================================
+       JavaScript - Toàn bộ logic UI phía client
+       Không có server-side rendering để tiết kiệm RAM server
+  ===================================================== -->
+  <script>
+    // ==========================================================
+    // State Management
+    // ==========================================================
+    let currentUser = null;  // { email, telegram_linked }
+
+    // ==========================================================
+    // Admin Password (API Key) Management
+    // ==========================================================
+    let ADMIN_PW = localStorage.getItem('study_bot_admin_pw') || '';
+
+    // Nếu chưa lưu trong localStorage, kiểm tra thẻ meta trong head
+    if (!ADMIN_PW) {
+      const metaPw = document
+        .querySelector('meta[name="x-admin-pw"]')
+        ?.getAttribute('content') || '';
+      // Nếu không phải giá trị mặc định của template, lấy từ thẻ meta
+      if (metaPw && metaPw !== 'CHANGE_THIS_TO_YOUR_ADMIN_PASSWORD') {
+        ADMIN_PW = metaPw;
+        localStorage.setItem('study_bot_admin_pw', ADMIN_PW);
+      }
+    }
+
+    /**
+     * Tạo URL bảo mật cho các endpoint có dữ liệu nhạy cảm.
+     */
+    function protectedUrl(path) {
+      if (!ADMIN_PW) {
+        openAdminPwModal();
+        throw new Error("Chưa cấu hình mã bảo mật API.");
+      }
+      return `/admin/${encodeURIComponent(ADMIN_PW)}/api/${path}`;
+    }
+
+    // ==========================================================
+    // DOM Utilities
+    // ==========================================================
+    const $ = id => document.getElementById(id);
+
+    function showAlert(containerId, type, message) {
+      const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+      $(containerId).innerHTML = `
+        <div class="alert alert-${type}" role="alert">
+          <span>${icons[type] || 'ℹ️'}</span>
+          <span>${message}</span>
+        </div>`;
+    }
+
+    function setLoading(btnId, loading, label = 'Đang xử lý...') {
+      const btn = $(btnId);
+      if (!btn) return;
+      btn.disabled = loading;
+      if (loading) btn.dataset.origText = btn.textContent;
+      btn.textContent = loading ? label : btn.dataset.origText;
+    }
+
+    // ==========================================================
+    // Auth State: Show/Hide Sections
+    // ==========================================================
+    function setLoggedIn(user) {
+      currentUser = user;
+      $('nav-auth-area').classList.add('hidden');
+      $('nav-user-area').classList.remove('hidden');
+      $('nav-user-email').textContent = user.email;
+      $('hero-section').classList.add('hidden');
+      $('features-section').classList.add('hidden');
+      $('dashboard-section').classList.remove('hidden');
+      $('auth-modal').classList.add('hidden');
+      loadDashboard();
+    }
+
+    function setLoggedOut() {
+      currentUser = null;
+      $('nav-auth-area').classList.remove('hidden');
+      $('nav-user-area').classList.add('hidden');
+      $('hero-section').classList.remove('hidden');
+      $('features-section').classList.remove('hidden');
+      $('dashboard-section').classList.add('hidden');
+    }
+
+    // ==========================================================
+    // Tab Switching
+    // ==========================================================
+    function switchTab(tab) {
+      const isLogin = tab === 'login';
+      $('login-form').classList.toggle('hidden', !isLogin);
+      $('register-form').classList.toggle('hidden', isLogin);
+      $('tab-login').classList.toggle('active', isLogin);
+      $('tab-register').classList.toggle('active', !isLogin);
+      $('modal-title').textContent = isLogin ? 'Chào mừng trở lại' : 'Tạo tài khoản mới';
+      $('modal-subtitle').textContent = isLogin
+        ? 'Đăng nhập để xem tiến trình học của bạn'
+        : 'Miễn phí. Không cần thẻ tín dụng.';
+      $('login-alert').innerHTML = '';
+      $('reg-alert').innerHTML = '';
+    }
+
+    // ==========================================================
+    // Modal Controls
+    // ==========================================================
+    function openModal(startTab = 'login') {
+      $('auth-modal').classList.remove('hidden');
+      switchTab(startTab);
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      $('auth-modal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    $('modal-close-btn').addEventListener('click', closeModal);
+    $('auth-modal').addEventListener('click', e => {
+      if (e.target === $('auth-modal')) closeModal();
+    });
+    $('btn-open-login').addEventListener('click', () => openModal('login'));
+    $('btn-open-register').addEventListener('click', () => openModal('register'));
+    $('btn-hero-register').addEventListener('click', () => openModal('register'));
+
+    // Admin Password Modal Controls
+    function openAdminPwModal() {
+      $('admin-pw-modal').classList.remove('hidden');
+      $('admin-pw-input').value = ADMIN_PW;
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeAdminPwModal() {
+      $('admin-pw-modal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    $('admin-pw-close-btn').addEventListener('click', closeAdminPwModal);
+    $('admin-pw-modal').addEventListener('click', e => {
+      if (e.target === $('admin-pw-modal')) closeAdminPwModal();
+    });
+    $('btn-config-pw').addEventListener('click', openAdminPwModal);
+
+    function handleSaveAdminPassword(event) {
+      event.preventDefault();
+      const inputVal = $('admin-pw-input').value.trim();
+      if (!inputVal) {
+        showAlert('admin-pw-alert', 'error', 'Mã bảo mật không được để trống.');
+        return;
+      }
+      ADMIN_PW = inputVal;
+      localStorage.setItem('study_bot_admin_pw', ADMIN_PW);
+      showAlert('admin-pw-alert', 'success', 'Cập nhật mã bảo mật thành công! Đang tải lại dữ liệu...');
+      setTimeout(() => {
+        closeAdminPwModal();
+        $('admin-pw-alert').innerHTML = '';
+        init();
+      }, 1000);
+    }
+
+    // ==========================================================
+    // API Calls
+    // ==========================================================
+    async function apiPost(url, body) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        credentials: 'include',  // Gửi kèm cookie session
+      });
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    async function apiGet(url) {
+      const res = await fetch(url, { credentials: 'include' });
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    // ==========================================================
+    // Handle Login
+    // ==========================================================
+    async function handleLogin(event) {
+      event.preventDefault();
+      setLoading('login-btn', true, '🔐 Đang đăng nhập...');
+      $('login-alert').innerHTML = '';
+
+      const email = $('login-email').value.trim();
+      const password = $('login-password').value;
+
+      const { ok, data } = await apiPost('/api/login', { email, password });
+
+      if (ok) {
+        setLoggedIn({ email: data.email, telegram_linked: false });
+      } else {
+        showAlert('login-alert', 'error', data.detail || 'Đăng nhập thất bại. Vui lòng thử lại.');
+      }
+      setLoading('login-btn', false);
+    }
+
+    // ==========================================================
+    // Handle Register
+    // ==========================================================
+    async function handleRegister(event) {
+      event.preventDefault();
+      $('reg-alert').innerHTML = '';
+
+      const email = $('reg-email').value.trim();
+      const password = $('reg-password').value;
+      const password2 = $('reg-password2').value;
+
+      if (password !== password2) {
+        showAlert('reg-alert', 'error', 'Mật khẩu xác nhận không khớp!');
+        return;
+      }
+      if (password.length < 8) {
+        showAlert('reg-alert', 'error', 'Mật khẩu phải có ít nhất 8 ký tự.');
+        return;
+      }
+
+      setLoading('reg-btn', true, '✨ Đang tạo tài khoản...');
+      const { ok, data } = await apiPost('/api/register', { email, password });
+
+      if (ok) {
+        showAlert('reg-alert', 'success', data.message + ' Đang đăng nhập...');
+        // Tự động đăng nhập sau khi đăng ký thành công
+        setTimeout(async () => {
+          const loginRes = await apiPost('/api/login', { email, password });
+          if (loginRes.ok) setLoggedIn({ email: loginRes.data.email, telegram_linked: false });
+        }, 1000);
+      } else {
+        showAlert('reg-alert', 'error', data.detail || 'Đăng ký thất bại. Vui lòng thử lại.');
+      }
+      setLoading('reg-btn', false);
+    }
+
+    // ==========================================================
+    // Logout
+    // ==========================================================
+    $('btn-logout').addEventListener('click', async () => {
+      await apiPost(protectedUrl('logout'), {});
+      setLoggedOut();
+    });
+
+    // ==========================================================
+    // Dashboard: Load Progress Stats
+    // ==========================================================
+    async function loadDashboard() {
+      const { ok, data } = await apiGet(protectedUrl('my-progress'));
+      if (!ok) {
+        // Session hết hạn
+        if (data.status === 401) setLoggedOut();
+        return;
+      }
+
+      const s = data.stats;
+      $('stat-thuoc').textContent  = s.thuoc.toLocaleString('vi-VN');
+      $('stat-chua').textContent   = s.chua_thuoc.toLocaleString('vi-VN');
+      $('stat-total').textContent  = s.total_available.toLocaleString('vi-VN');
+      $('stat-pct').textContent    = s.completion_percent + '%';
+      $('pbar-label').textContent  = s.completion_percent + '%';
+
+      // Animate progress bar
+      requestAnimationFrame(() => {
+        $('progress-bar-fill').style.width = s.completion_percent + '%';
+      });
+
+      // Cập nhật trạng thái Telegram
+      renderTelegramCard(data.telegram_linked, data.email);
+    }
+
+    $('btn-refresh-stats').addEventListener('click', loadDashboard);
+
+    // ==========================================================
+    // Telegram Link Card
+    // ==========================================================
+    function renderTelegramCard(isLinked, email) {
+      if (isLinked) {
+        $('tg-status-text').textContent = 'Tài khoản đã liên kết với Telegram. Bạn có thể học từ vựng qua Bot ngay!';
+        $('tg-action-area').innerHTML = `
+          <span class="tg-status-badge linked">✅ Đã liên kết</span>`;
+      } else {
+        $('tg-status-text').textContent = 'Chưa liên kết Telegram. Tạo link 1 click để kết nối ngay!';
+        $('tg-action-area').innerHTML = `
+          <button class="btn btn-primary" id="btn-gen-link">🔗 Tạo link liên kết</button>`;
+        $('btn-gen-link').addEventListener('click', generateTelegramLink);
+      }
+    }
+
+    async function generateTelegramLink() {
+      setLoading('btn-gen-link', true, '⏳ Đang tạo link...');
+      const { ok, data } = await apiGet(protectedUrl('link-telegram'));
+      if (ok && data.link) {
+        $('tg-action-area').innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
+            <a href="${data.link}" target="_blank" rel="noopener" class="btn btn-success">
+              ✈️ Mở Telegram Bot
+            </a>
+            <span style="font-size:0.75rem;color:var(--clr-text-muted)">Link có hiệu lực 1 lần</span>
+          </div>`;
+      } else {
+        $('tg-action-area').innerHTML = `
+          <span style="color:var(--clr-danger);font-size:0.875rem;">❌ Tạo link thất bại. Thử lại.</span>`;
+        setTimeout(() => renderTelegramCard(false), 3000);
+      }
+    }
+
+    async function init() {
+      try {
+        const { ok, data, status } = await apiGet(protectedUrl('my-progress'));
+        if (ok) {
+          setLoggedIn({ email: data.email, telegram_linked: data.telegram_linked });
+          const s = data.stats;
+          $('stat-thuoc').textContent  = s.thuoc.toLocaleString('vi-VN');
+          $('stat-chua').textContent   = s.chua_thuoc.toLocaleString('vi-VN');
+          $('stat-total').textContent  = s.total_available.toLocaleString('vi-VN');
+          $('stat-pct').textContent    = s.completion_percent + '%';
+          $('pbar-label').textContent  = s.completion_percent + '%';
+          requestAnimationFrame(() => {
+            $('progress-bar-fill').style.width = s.completion_percent + '%';
+          });
+          renderTelegramCard(data.telegram_linked, data.email);
+        } else {
+          if (status === 403) {
+            // Sai mã hoặc chưa cấu hình đúng
+            localStorage.removeItem('study_bot_admin_pw');
+            ADMIN_PW = '';
+            openAdminPwModal();
+            showAlert('admin-pw-alert', 'error', 'Mã bảo mật không chính xác trên server. Vui lòng thử lại.');
+          } else {
+            setLoggedOut();
+          }
+        }
+      } catch (err) {
+        console.warn("Lỗi tải tiến trình:", err.message);
+      }
+    }
+
+    // Khởi động trang web
+    init();
+  </script>
+</body>
+</html>

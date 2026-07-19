@@ -1,0 +1,25 @@
+# ============================================================
+# study_bot/requirements.txt
+# Tất cả thư viện được chọn lọc để tối ưu RAM trên máy chủ 512MB
+# ============================================================
+
+# Web framework bất đồng bộ - Nhẹ hơn Django/Flask nhiều lần
+fastapi==0.115.6
+
+# ASGI server - Single worker để kiểm soát RAM, dùng uvloop để tăng tốc I/O
+uvicorn[standard]==0.32.1
+
+# Async MongoDB driver - Kết nối MongoDB Atlas, không cần cài DB local
+motor==3.6.0
+
+# Telegram Bot SDK bất đồng bộ - Webhook mode, không dùng long polling
+aiogram==3.16.0
+
+# Xử lý file Word (.docx) - Phân tích từng dòng từ BytesIO, không lưu ra đĩa
+python-docx==1.1.2
+
+# Xử lý multipart form data (cần cho FastAPI khi nhận file upload từ web)
+python-multipart==0.0.12
+
+# Validation model (đã tích hợp sẵn trong FastAPI nhưng cần email-validator)
+pydantic[email]==2.10.4
